@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Study Planner</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; background: #fff4e6; color: #202638; }
+    h1 { color: #16845b; }
+    form, .task { background: white; padding: 16px; border-radius: 12px; margin: 12px 0; box-shadow: 0 2px 8px #00000010; }
+label { display: block; margin-top: 8px; }   
+ input, button, textarea { font: inherit; padding: 10px; margin: 5px 3px 5px 0; }
+    input[type="text"] { width: min(90%, 300px); }
+textarea { width: min(90%, 300px); }
+    button { border: 0; border-radius: 8px; background: #16845b; color: white; cursor: pointer; }
+    .task { display: flex; align-items: center; gap: 10px; }
+    .task span { flex: 1; }
+    .done { text-decoration: line-through; color: #788096; }.overdue { color: #a63e48; font-weight: bold; }
+    .delete { background: #a63e48; }
+select { font: inherit; padding: 10px; margin: 5px 3px; border-radius: 8px; }  
+</style>
+</head>
+<body>
+  <h1>📚 My Study Planner</h1>
+  <p>Plan your study time one task at a time.</p>
+
+  <form id="task-form">
+<label for="task-name">Task</label>   
+ <input id="task-name" type="text" placeholder="Enter a subject or assignment" required>
+<label for="task-subject">Subject</label>
+<input id="task-subject" type="text" placeholder="Subject, for example Math" required>
+<label for="task-priority">Priority</label>
+<select id="task-priority" required><option value="">Choose priority</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+<label for="task-date">Due date</label>
+    <input id="task-date" type="date" required>
+<label for="task-notes">Notes</label>
+<textarea id="task-notes" rows="2" placeholder="Optional notes"></textarea>
+    <button type="submit">Add study task</button>
+  </form>
+<button id="show-pending">Show unfinished tasks</button>
+<input id="search-tasks" type="text" placeholder="Search your tasks">
+<button type="button" id="clear-search">Clear search</button>
+  <p id="task-count">Tasks left: 0</p>
+  <section id="task-list" aria-live="polite"></section>
+
+  <script>
+    const form = document.querySelector("#task-form");
+    const nameInput = document.querySelector("#task-name");
+    const subjectInput = document.querySelector("#task-subject");
+const priorityInput = document.querySelector("#task-priority");
+    const dateInput = document.querySelector("#task-date");
+const notesInput = document.querySelector("#task-notes");
+    const taskList = document.querySelector("#task-list");
+const taskCount = document.querySelector("#task-count");
+const searchInput = document.querySelector("#search-tasks");
+const clearSearchButton = document.querySelector("#clear-search");
+    let tasks = JSON.parse(localStorage.getItem("studyTasks") || "[]");
+let showPendingOnly = false;
+const pendingButton = document.querySelector("#show-pending");
+pendingButton.addEventListener("click", () => {
+  showPendingOnly = !showPendingOnly;
+  pendingButton.textContent = showPendingOnly ? "Show all tasks" : "Show unfinished tasks";
+  showTasks();
+});
+    function saveTasks() {
+      localStorage.setItem("studyTasks", JSON.stringify(tasks));
+    }
+
+    function showTasks() {
+      taskList.innerHTML = "";
+if (tasks.length === 0) {
+  taskList.textContent = "No study tasks yet. Add your first task above.";
+}
+taskCount.textContent = "Tasks left: " + tasks.filter(task => !task.done).length;
+
+      tasks.forEach((task, index) => {
+const query = searchInput.value.toLowerCase();
+const taskText = (task.subject + " " + task.name + " " + task.priority).toLowerCase();
+if ((showPendingOnly && task.done) || !taskText.includes(query)) return;
+        const row = document.createElement("div");
+        row.className = "task";
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = task.done;
+        check.addEventListener("change", () => {
+          tasks[index].done = check.checked;
+          saveTasks();
+          showTasks();
+        });
+
+        const label = document.createElement("span");
+        label.textContent = `${task.subject || "No subject"} — ${task.name} — ${task.priority || "No priority"} — due ${task.date}`;
+if (task.notes) label.textContent += " — Notes: " + task.notes;
+
+if (!task.done && task.date < new Date().toISOString().slice(0, 10)) {
+  label.classList.add("overdue");
+}
+        if (task.done) label.classList.add("done");
+
+        const remove = document.createElement("button");
+        remove.textContent = "Remove";
+        remove.className = "delete";
+        remove.addEventListener("click", () => {
+if (!confirm("Delete this task?")) return;
+          tasks.splice(index, 1);
+          saveTasks();
+          showTasks();
+        });
+
+        row.append(check, label, remove);
+        taskList.append(row);
+      });
+    }
+searchInput.addEventListener("input", showTasks);
+clearSearchButton.addEventListener("click", () => {
+  searchInput.value = "";
+  showTasks();
+});
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      tasks.push({ subject: subjectInput.value.trim(), priority: priorityInput.value, name: nameInput.value.trim(), date: dateInput.value, notes: notesInput.value.trim(), done: false });
+      saveTasks();
+      showTasks();
+      form.reset();
+      nameInput.focus();
+    });
+
+    showTasks();
+  </script>
+</body>
+</html>
+
+
+
